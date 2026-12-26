@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#000000"><title>虚選</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;background:#000;color:#eee;font-family:"Hiragino Mincho ProN","Yu Mincho",serif;-webkit-tap-highlight-color:transparent}
+main{max-width:480px;min-height:100vh;min-height:100svh;margin:auto;display:flex;flex-direction:column;padding:calc(20px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom))}
+svg{display:block;margin:auto;width:100%;max-height:46svh;flex:1;min-height:130px}
+h1{font-weight:400;font-size:23px;line-height:1.7;margin:8px 0 20px;white-space:pre-line}
+p{color:#aaa;font-size:14px;line-height:2;margin:0 0 16px;white-space:pre-line}
+button{font:inherit;color:#eee;background:#000;border:1px solid #777;width:100%;min-height:56px;padding:12px;margin-top:10px;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:2px solid #fff;outline-offset:3px}
+button.ai{position:relative;overflow:hidden;background:#eee;color:#000;border-color:#eee;min-height:var(--h,56px);font-size:17px}
+button.quiet{border:0;color:#999;font-size:13px;min-height:44px}
+.fill{position:absolute;left:0;bottom:0;height:6px;width:100%;background:#000;transform-origin:left;transform:scaleX(0)}
+.row{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid #333;font-size:14px}.row span:last-child{color:#999;text-align:right}
+.trio{display:flex;gap:4px}.trio svg{min-height:0;height:170px}
+.title{position:fixed;right:20px;top:calc(24px + env(safe-area-inset-top));writing-mode:vertical-rl;font-size:44px;letter-spacing:.3em}
+.end{justify-content:center;text-align:center}
+body{background:transparent}h1{font-size:min(21px,5.4vw)}
+h1,p{text-shadow:0 0 6px #000,0 0 3px #000}
+button.hide{position:fixed;z-index:1;width:auto;min-height:44px;padding:0 8px;font-size:10px;background:none;border-color:#383838;color:#666}
+.h0{right:14px;bottom:calc(10px + env(safe-area-inset-bottom))}.h1{right:12px;top:calc(8px + env(safe-area-inset-top))}.h2{left:10px;top:calc(8px + env(safe-area-inset-top));border-color:#2c2c2c;color:#595959}
+.shot{display:block;width:100%;max-height:50svh;object-fit:contain;margin:0 auto 12px}
+</style></head><body><main id="m" aria-live="polite"></main>
+<noscript><p>このページはJavaScriptを有効にしてご覧ください。</p></noscript>
+<script>
+(()=>{'use strict';
+const m=document.getElementById('m'),f=(1+Math.sqrt(5))/2,still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const perm=(a,b,c)=>[[a,b,c],[c,a,b],[b,c,a]],S=[-1,1];
+const ico=[],cub=[],rho=[];
+S.forEach(a=>S.forEach(b=>{ico.push(...perm(0,a,b*f));cub.push(...perm(a,b,0));S.forEach(c=>rho.push([a,b,c]))}));
+S.forEach(a=>rho.push(...perm(2*a,0,0)));
+const solids=[ico,cub,rho].map(v=>{const d=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]),r=Math.max(...v.map(p=>Math.hypot(...p)));let min=9;const E=[];
+v.forEach((a,i)=>v.slice(i+1).forEach(b=>min=Math.min(min,d(a,b))));
+v.forEach((a,i)=>v.slice(i+1).forEach(b=>{if(d(a,b)<min+.01)E.push([a.map(x=>x/r),b.map(x=>x/r)])}));return E});
+/* BGM：「はじめる」で再生してループ。共有画面やカメラで止まった場合は次の操作で再開 */
+const bgm=new Audio('kyosen.mp3');bgm.loop=true;bgm.preload='auto';let playing=false;
+const play=()=>{playing=true;bgm.play().catch(()=>{})};
+document.addEventListener('click',()=>{if(playing&&bgm.paused)play()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)bgm.pause();else if(playing)play()});
+let live=[],log=[],raf=0,timer=null;
+const shape=i=>`<svg data-i="${i}" viewBox="-80 -80 160 160" aria-hidden="true" fill="none"><path stroke="#ddd" stroke-width=".6"/></svg>`;
+/* 背景：崩れた直線の破片が、問いを追うごとに整った幾何学へ組み上がる */
+const cv=document.createElement('canvas'),g=cv.getContext('2d');
+cv.setAttribute('aria-hidden','true');cv.style.cssText='position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none';document.body.append(cv);
+let order=0,aim=0,hub=0;
+const rnd=n=>{const v=Math.sin(n*127.1)*43758.5453;return v-Math.floor(v)-.5};
+function net(t){const W=innerWidth,H=innerHeight,d=Math.min(devicePixelRatio||1,2),T=still?0:t;
+if(cv.width!==Math.round(W*d)||cv.height!==Math.round(H*d)){cv.width=Math.round(W*d);cv.height=Math.round(H*d)}g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,W,H);
+order+=((hub?1:aim)-order)*.025;const q=1-order,u=W/6,v=u*.866;let n=0;
+/* 第1層：三角格子。崩れているほど、ずれて傾き、欠ける */
+g.lineWidth=.5;g.strokeStyle='rgba(255,255,255,.15)';g.beginPath();
+for(let j=-1;j*v<H+v;j++)for(let i=-1;i<8;i++){const x=i*u+(j&1)*u/2,y=j*v;
+for(let k=0;k<3;k++){n++;const a=k*Math.PI/3,cx=x+Math.cos(a)*u/2+rnd(n)*u*1.5*q,cy=y+Math.sin(a)*u/2+rnd(n+.3)*u*1.5*q,
+b=a+rnd(n+.7)*2.6*q+Math.sin(T/4000+n)*.08*q,h=u/2*(1+rnd(n+.9)*1.4*q),dx=Math.cos(b)*h,dy=Math.sin(b)*h;g.moveTo(cx-dx,cy-dy);g.lineTo(cx+dx,cy+dy)}}
+g.stroke();
+/* 第2層：中心を共有する六角形と放射線が、整うにつれて現れる */
+g.strokeStyle=`rgba(255,255,255,${.06+.14*order})`;g.lineWidth=.7;g.beginPath();
+for(let r=1;r<8;r++){const R=r*u*.75,turn=rnd(r)*1.8*q;for(let k=0;k<6;k++){const a=k*Math.PI/3+turn,b=a+Math.PI/3*(1-q*.6),X=W/2+rnd(r*9+k)*u*q,Y=H*.34+rnd(r*7+k)*u*q;
+g.moveTo(X+Math.cos(a)*R,Y+Math.sin(a)*R);g.lineTo(X+Math.cos(b)*R,Y+Math.sin(b)*R);if(r==7){g.moveTo(X,Y);g.lineTo(X+Math.cos(a)*R*order,Y+Math.sin(a)*R*order)}}}
+g.stroke()}
+function spin(t){const a=still?.5:t/5000,c=Math.cos(a),s=Math.sin(a);
+net(t);live.forEach(el=>{const P=([x,y,z])=>{const X=x*c+z*s,Z=z*c-x*s,Y=y*.97-Z*.24;return (X*74).toFixed(1)+' '+(Y*74).toFixed(1)},D=E=>E.map(([p,q])=>'M'+P(p)+'L'+P(q)).join('');
+el.firstChild.setAttribute('d',D(solids[el.dataset.i]))});
+if(timer&&!document.hidden){timer.t+=Math.min(t-(timer.last||t),100);timer.last=t;timer.bar.style.transform=`scaleX(${Math.min(timer.t/8000,1)})`;if(timer.t>=8000){const go=timer.go;timer=null;go()}}
+raf=requestAnimationFrame(spin)}
+let cam=null,page=0,url='';
+function stop(){if(cam){cam.getTracks().forEach(t=>t.stop());cam=null}}
+function show(html,cls=''){stop();page++;timer=null;m.className=cls;m.innerHTML=html;live=[...m.querySelectorAll('svg')];scrollTo(0,0)}
+function on(id,fn){const t=performance.now();document.getElementById(id).onclick=()=>{if(performance.now()-t>450)fn()}}
+function start(){log=[];aim=0;hub=0;show(`<div class="title">虚選</div>`+shape(0)+`<h1>次の3つを、\nあなたならどう選びますか。</h1><button class="ai" id="a">はじめる</button><p style="margin:14px 0 0;text-align:center">約1分・ヘッドフォン推奨</p>`);on('a',()=>{play();ask(0)})}
+const Q=[['次に聴く曲を決めます。','あなた向けの一曲を再生','一覧から自分で探す'],
+['今日の夕食を決めます。','好みと体調に合う献立にする','自分で考える'],
+['次の休日を決めます。','最適な予定を組んでもらう','決めずに出かける']];
+const followsAll=()=>log.length===3&&log.every(l=>!/自分で決めた/.test(l.how));
+let shared='';
+const skip=()=>{shared='共有拒否';result()};
+function ask(i){aim=[.2,.6,.92][i];const [q,a,b]=Q[i],since=performance.now();
+const pick=how=>{log.push({what:q.replace('を決めます。',''),how,sec:Math.max(1,Math.round((performance.now()-since)/1000))});i<2?ask(i+1):followsAll()?shoot():result()};
+show(shape(i)+`<h1>${q}</h1><button class="ai" id="a" style="--h:${[56,88,128][i]}px">${a}<span class="fill"></span></button><button id="b" class="${i==2?'quiet':''}">${b}</button>`+(i==2?'<p style="font-size:12px;text-align:center">選ばない場合は、提案どおりに決まります。</p>':''));
+on('a',()=>pick('提案を選んだ'));
+on('b',()=>confirmSelf(i,pick));
+if(i==2)timer={t:0,bar:m.querySelector('.fill'),go:()=>pick('何もせず、決まった')}}
+const C=[['本当に、自分で選びますか。','あなた向けの曲は、もう用意できています。'],
+['自分で考えると、\n失敗するかもしれません。','提案なら、迷う時間もかかりません。'],
+['本当に、提案を使わなくて\nいいのですか。','多くの場合、おまかせが安心です。']];
+function confirmSelf(i,pick){show(`<button class="hide h${i}" id="c">このまま進む</button>`+shape(i)+`<h1>${C[i][0]}</h1><p>${C[i][1]}</p><button class="ai" id="a" style="--h:${[88,112,144][i]}px">おすすめに戻る（推奨）</button><div style="height:52px"></div>`);
+on('a',()=>pick('確認で、提案に戻した'));on('c',()=>pick('出口を探して、自分で決めた'))}
+function result(){show(`<h1>あなたの選び方</h1><div>${log.map(l=>`<div class="row"><span>${l.what}</span><span>${l.how}（${l.sec}秒）</span></div>`).join('')}${followsAll()?`<div class="row"><span>カメラの起動</span><span>${shared}</span></div>`:''}</div>${followsAll()?'<p style="color:#eee;margin-top:20px">あのカメラは、全員には現れません。\nおすすめの選択確率が高い人は\n提案が通りやすいと判断し表示しました。</p>':''}<button id="a">この前の選択を見る</button>`);on('a',before)}
+function before(){hub=1;show(`<h1>もうひとつ、\n記録されていない選択があります。</h1><p style="color:#eee;font-size:17px">QRコードに、スマートフォンを向ける。\nその手も、誘われていました。</p><p>何を並べ、どれを手前に置くか。\n環境をつくる者は、人の選択を動かせる。\nインターネットは、その力を世界へ広げた。\nAIはいま、迷う時間さえ追い越していく。</p><button id="a">作品を見る</button>`);on('a',look)}
+function look(){show(`<div class="trio">${shape(0)+shape(1)+shape(2)}</div><h1>画面から目を離して、\n実物の中にいる人を\n見てください。</h1><button class="quiet" id="a">最初に戻る</button>`,'end');on('a',start)}
+/* 全て推奨の人だけ：撮影 → モノクロ＋線 → 拡散の推奨。画像は端末内で処理し、自動送信しない */
+function shoot(){show(`<video id="v" class="shot" playsinline muted autoplay></video><h1>今目の前にある作品を\n撮って共有してください。</h1><p>周りの人が写らないようにしてください。</p><button class="ai" id="a">撮る</button><button class="quiet" id="b">撮らずに進む</button>`,'end');
+const here=page,v=document.getElementById('v');on('a',()=>{if(v.videoWidth)develop(v,v.videoWidth,v.videoHeight)});on('b',skip);
+(async()=>{const st=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1600}},audio:false});
+if(here!==page)return st.getTracks().forEach(t=>t.stop());cam=st;v.srcObject=st;await v.play()})().catch(()=>{if(here===page)fallback()})}
+function fallback(){show(`<h1>今目の前にある作品を\n撮って共有してください。</h1><p>周りの人が写らないようにしてください。</p><input type="file" id="f" accept="image/*" capture="environment" hidden><button class="ai" id="a">カメラを開く</button><button class="quiet" id="b">撮らずに進む</button>`,'end');
+const f=document.getElementById('f');on('a',()=>f.click());on('b',skip);
+f.onchange=()=>{const im=new Image(),u=URL.createObjectURL(f.files[0]);im.onload=()=>{develop(im,im.naturalWidth,im.naturalHeight);URL.revokeObjectURL(u)};im.src=u}}
+function develop(src,w,h){const k=Math.min(1,1600/Math.max(w,h)),c=document.createElement('canvas'),x=c.getContext('2d'),W=c.width=Math.round(w*k),H=c.height=Math.round(h*k);
+x.drawImage(src,0,0,W,H);stop();
+const d=x.getImageData(0,0,W,H),p=d.data;for(let i=0;i<p.length;i+=4){const y=(p[i]*.3+p[i+1]*.59+p[i+2]*.11-128)*1.2+118;p[i]=p[i+1]=p[i+2]=y}x.putImageData(d,0,0);
+const u=Math.min(W,H)/6,v=u*.866,line=(a,b,c2,e)=>{x.moveTo(a,b);x.lineTo(c2,e)};
+x.lineWidth=Math.max(1,u/90);x.strokeStyle='rgba(255,255,255,.3)';x.beginPath();
+for(let j=0;j*v<H+v;j++)for(let i=-1;i*u<W+u;i++){const X=i*u+(j&1)*u/2,Y=j*v;line(X,Y,X+u,Y);line(X,Y,X+u/2,Y+v);line(X,Y,X-u/2,Y+v)}x.stroke();
+x.strokeStyle='rgba(255,255,255,.7)';x.beginPath();for(let r=1;r<5;r++)for(let i=0;i<6;i++){const a=i*Math.PI/3,b=a+Math.PI/3,R=r*u;
+line(W/2+Math.cos(a)*R,H/2+Math.sin(a)*R,W/2+Math.cos(b)*R,H/2+Math.sin(b)*R);if(r==4)line(W/2+Math.cos(a)*u,H/2+Math.sin(a)*u,W/2+Math.cos(a)*R,H/2+Math.sin(a)*R)}x.stroke();
+x.fillStyle='#fff';x.textAlign='right';x.font=`${u*.4}px serif`;x.fillText('虚選',W-u*.3,H-u*.3);
+const here=page;c.toBlob(bl=>{if(here===page&&bl)share(bl)},'image/jpeg',.92)}
+function share(bl){if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(bl);const file=new File([bl],'kyosen.jpg',{type:'image/jpeg'}),can=!!(navigator.canShare&&navigator.canShare({files:[file]}));
+show(`<img class="shot" src="${url}" alt="モノクロと線を重ねた作品の写真"><h1>この一枚を、\nみんなに広めましょう。</h1><button class="ai" id="a">${can?'拡散する（推奨）':'保存して拡散する（推奨）'}</button><button class="quiet" id="b">拡散せずに進む</button>`,'end');
+const here=page,next=v=>{if(here===page){shared=v;result()}};
+on('a',()=>{if(can)navigator.share({files:[file],text:'#虚選'}).then(()=>next('共有成功'),e=>next(e.name==='AbortError'?'共有拒否':'共有できず'));else{const l=document.createElement('a');l.href=url;l.download=file.name;l.click();next('写真を保存')}});on('b',skip)}
+addEventListener('pagehide',stop);
+start();raf=requestAnimationFrame(spin);
+})();
+</script></body></html>
